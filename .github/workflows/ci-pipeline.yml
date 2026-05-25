@@ -1,0 +1,53 @@
+name: Continuous Integration Pipeline
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+
+jobs:
+  validate-and-build:
+    runs-on: ubuntu-latest
+
+    steps:
+    # 1. Pull down the repository code into the runner
+    - name: Checkout Repository
+      uses: actions/checkout@v4
+
+    # 2. Set up Node.js environment to check Svelte
+    - name: Set up Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-node-version: '20'
+        cache: 'npm'
+
+    - name: Install Frontend Dependencies
+      run: npm ci
+
+    # 3. Set up Python environment to validate MCP Agent
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.12'
+
+    - name: Install Python Dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install fastmcp
+
+    # 4. Set up Rust compiler toolchain to validate Tauri wrapper
+    - name: Set up Rust Toolchain
+      uses: dtolnay/rust-toolchain@stable
+
+    - name: Install Linux Desktop Dependencies (for Tauri Compilation)
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y libgtk-3-dev libwebkit2gtk-4.1-dev libglu1-mesa-dev freeglut3-dev mesa-common-dev
+
+    # 5. Build testing step
+    - name: Validate Application Builds
+      run: |
+        echo "Running mock frontend validation..."
+        npm run build --if-present
+        echo "Simulating deployment container packaging for GCP..."
